@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini Skill «Суть»: видео и статьи
 // @namespace    pavel.youtube-gemini-summary
-// @version      1.2.0
+// @version      1.2.1
 // @description  «Суть видео» on the YouTube watch page and on every video card in feeds, search and sidebar, «Суть статьи» on any article: opens Gemini, selects the matching Skill and sends the request.
 // @match        *://*/*
 // @grant        GM_setValue
@@ -264,7 +264,14 @@ async function initGemini() {
   }
 
   item.click();
-  const chip = await waitFor(() => [...(editor()?.querySelectorAll('strong') || [])].find((s) => s.textContent.trim() === '@' + skill), 3000);
+  const mention = '@' + skill;
+  const findChip = () => {
+    const ed = editor();
+    if (!ed) return null;
+    return [...ed.querySelectorAll('.inline-chip[data-chip-raw-text]')].find((c) => c.dataset.chipRawText === mention)
+      || [...ed.querySelectorAll('strong')].find((s) => s.textContent.trim() === mention);
+  };
+  const chip = await waitFor(findChip, 3000);
   if (!chip) return toast(`Не удалось подтвердить выбор Skill @${skill}. Ничего не отправлено.`);
 
   typeText(prompt);
